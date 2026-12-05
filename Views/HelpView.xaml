@@ -1,0 +1,32 @@
+<UserControl x:Class="ProxiGUI.Views.HelpView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,8,20,16" MaxWidth="640">
+
+            <ui:Card Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="HelpWhatTitle" Text="Что делает ProxiGUI" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HelpWhatText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.85" FontSize="13" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="HelpHowTitle" Text="Как это работает" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HelpHowText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.85" FontSize="13" />
+                </StackPanel>
+            </ui:Card>
+
+            <ui:Card Padding="16">
+                <StackPanel>
+                    <TextBlock x:Name="HelpModesTitle" Text="Режимы правил" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="HelpModeByNameText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.85" FontSize="13" />
+                    <TextBlock x:Name="HelpModeExactPathText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.85" FontSize="13" />
+                    <TextBlock x:Name="HelpModeFolderText" Margin="0,8,0,0" TextWrapping="Wrap" Opacity="0.85" FontSize="13" />
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

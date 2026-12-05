@@ -1,0 +1,72 @@
+<UserControl x:Class="ProxiGUI.Views.ZapretMainView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,8,20,16">
+
+            <!-- Сборка не скачана -->
+            <ui:Card x:Name="NotInstalledCard" Padding="16" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock x:Name="NotInstalledTitle" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="NotInstalledDesc" Margin="0,8,0,12" TextWrapping="Wrap" Opacity="0.8" FontSize="13" />
+                    <ui:Button x:Name="DownloadBtn" Appearance="Primary" HorizontalAlignment="Left" Click="Download_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="ArrowDownload24" Margin="0,0,8,0" />
+                            <TextBlock x:Name="DownloadText" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ui:Button>
+                    <ProgressBar x:Name="DownloadProgress" Margin="0,10,0,0" Height="4"
+                                 Minimum="0" Maximum="100" Visibility="Collapsed" />
+                    <TextBlock x:Name="DownloadStatus" Margin="0,6,0,0" FontSize="12" Opacity="0.65" />
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Статус движка -->
+            <ui:Card x:Name="StatusCard" Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="EngineDot" Width="12" Height="12" VerticalAlignment="Center" />
+                        <TextBlock x:Name="EngineText" Margin="10,0,0,0" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <TextBlock x:Name="ActiveStrategyText" Margin="14,0,0,0" FontSize="12" Opacity="0.65"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock x:Name="ExternalNote" Margin="22,4,0,0" FontSize="12" Opacity="0.65"
+                               TextWrapping="Wrap" Visibility="Collapsed" />
+                    <ui:Button x:Name="ToggleButton" Margin="0,14,0,0" Appearance="Primary"
+                               FontSize="15" Padding="0,10" Click="Toggle_Click" />
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Стратегии -->
+            <ui:Card x:Name="StrategiesCard" Padding="16,12,16,16">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="StrategiesHeader" FontSize="16" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" />
+                        <ui:Button x:Name="TestAllBtn" Grid.Column="1" Appearance="Secondary" Click="TestAll_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Beaker24" Margin="0,0,8,0" />
+                                <TextBlock x:Name="TestAllText" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ui:Button>
+                    </Grid>
+
+                    <ui:TextBox x:Name="SearchBox" Margin="0,10,0,0" TextChanged="SearchBox_TextChanged" />
+
+                    <ProgressBar x:Name="TestProgress" Margin="0,8,0,0" Height="4"
+                                 Minimum="0" Maximum="100" Visibility="Collapsed" />
+                    <TextBlock x:Name="TestSummary" Margin="0,8,0,0" FontSize="12" Opacity="0.75"
+                               TextWrapping="Wrap" Visibility="Collapsed" />
+
+                    <StackPanel x:Name="StrategyList" Margin="0,8,0,0" />
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,43 @@
+<UserControl x:Class="ProxiGUI.Views.AppSettingsView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,8,20,16">
+
+            <!-- Приложение -->
+            <ui:Card Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="AppHeader" Text="Приложение" FontSize="16" FontWeight="SemiBold" />
+
+                    <TextBlock x:Name="LanguageLabel" Text="Язык интерфейса" Margin="0,12,0,4" FontSize="12" Opacity="0.7" />
+                    <ComboBox x:Name="LanguageBox"
+                              HorizontalAlignment="Left"
+                              MinWidth="200"
+                              DisplayMemberPath="Name"
+                              SelectionChanged="LanguageBox_SelectionChanged" />
+
+                    <ui:ToggleSwitch x:Name="CheckUpdatesToggle"
+                                     Margin="0,14,0,0"
+                                     Click="CheckUpdatesToggle_Click" />
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Автозапуск -->
+            <ui:Card Padding="16">
+                <StackPanel>
+                    <TextBlock x:Name="AutostartHeader" Text="Автозапуск" FontSize="16" FontWeight="SemiBold" />
+                    <ui:ToggleSwitch x:Name="AutostartWinToggle"
+                                     Margin="0,12,0,0"
+                                     Click="AutostartWinToggle_Click" />
+                    <ui:ToggleSwitch x:Name="AutoStartProxyToggle"
+                                     Margin="0,8,0,0"
+                                     Click="AutoStartProxyToggle_Click" />
+                    <ui:ToggleSwitch x:Name="AutoStartZapretToggle"
+                                     Margin="0,8,0,0"
+                                     Click="AutoStartZapretToggle_Click" />
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

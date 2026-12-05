@@ -1,0 +1,53 @@
+<UserControl x:Class="ProxiGUI.Views.ZapretSettingsView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,8,20,16">
+
+            <!-- Game Filter / IPSet -->
+            <ui:Card x:Name="FiltersCard" Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <ui:ToggleSwitch x:Name="GameFilterToggle" Click="GameFilterToggle_Click" />
+                    <TextBlock x:Name="GameFilterDesc" Margin="0,4,0,12" FontSize="12" Opacity="0.65"
+                               TextWrapping="Wrap" />
+
+                    <TextBlock x:Name="IPSetLabel" FontSize="13" />
+                    <ComboBox x:Name="IPSetBox" Margin="0,4,0,0" HorizontalAlignment="Left" MinWidth="180"
+                              SelectionChanged="IPSetBox_SelectionChanged">
+                        <ComboBoxItem x:Name="IPSetLoadedItem" />
+                        <ComboBoxItem x:Name="IPSetAnyItem" />
+                        <ComboBoxItem x:Name="IPSetNoneItem" />
+                    </ComboBox>
+                    <TextBlock x:Name="IPSetDesc" Margin="0,6,0,0" FontSize="12" Opacity="0.65"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:Card>
+
+            <!-- Обновление сборки -->
+            <ui:Card Padding="16">
+                <StackPanel>
+                    <TextBlock x:Name="UpdateHeader" FontSize="16" FontWeight="SemiBold" />
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="VersionText" FontSize="13" />
+                            <TextBlock x:Name="UpdateStatusText" Margin="0,4,0,0" FontSize="12" Opacity="0.65" />
+                        </StackPanel>
+                        <ui:Button x:Name="UpdateBtn" Grid.Column="1" Appearance="Secondary" Click="Update_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="ArrowDownload24" Margin="0,0,8,0" />
+                                <TextBlock x:Name="UpdateText" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ui:Button>
+                    </Grid>
+                    <ProgressBar x:Name="UpdateProgress" Margin="0,10,0,0" Height="4"
+                                    Minimum="0" Maximum="100" Visibility="Collapsed" />
+                </StackPanel>
+            </ui:Card>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
