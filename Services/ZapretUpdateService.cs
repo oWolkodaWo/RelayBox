@@ -105,6 +105,10 @@ public sealed class ZapretUpdateService
 
         if (wasRunning) zp.Stop();
 
+        // Драйвер держит bin\WinDivert64.sys — останавливаем (без удаления службы!),
+        // иначе файлы сборки не перезаписать.
+        ZapretService.StopWinDivertDriver();
+
         try
         {
             ZipFile.ExtractToDirectory(zipPath, extractDir);

@@ -24,6 +24,28 @@
                 </StackPanel>
             </ui:Card>
 
+            <!-- Контрольные адреса теста стратегий -->
+            <ui:Card Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock x:Name="TestUrlsHeader" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="TestUrlsDesc" Margin="0,6,0,12" FontSize="12" Opacity="0.65"
+                               TextWrapping="Wrap" />
+
+                    <ui:ToggleSwitch x:Name="TestYouTubeToggle" Click="TestRequiredToggle_Click" />
+                    <ui:ToggleSwitch x:Name="TestDiscordToggle" Margin="0,8,0,0"
+                                     Click="TestRequiredToggle_Click" />
+
+                    <TextBlock x:Name="TestExtraLabel" Margin="0,16,0,6" FontSize="13" />
+                    <ui:TextBox x:Name="TestExtraBox" AcceptsReturn="True" TextWrapping="NoWrap"
+                                VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"
+                                MinHeight="100" MaxHeight="220" FontFamily="Consolas" FontSize="12"
+                                TextChanged="TestExtraBox_TextChanged"
+                                LostFocus="TestExtraBox_LostFocus" />
+                    <TextBlock x:Name="TestExtraHint" Margin="0,6,0,0" FontSize="12" Opacity="0.65"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ui:Card>
+
             <!-- Обновление сборки -->
             <ui:Card Padding="16">
                 <StackPanel>

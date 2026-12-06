@@ -10,6 +10,7 @@ public partial class ZapretSettingsView : UserControl
 {
     private bool _loading;
     private bool _busy;
+    private bool _extraDirty;
 
     public ZapretSettingsView()
     {
@@ -21,6 +22,8 @@ public partial class ZapretSettingsView : UserControl
             ApplyLocalization();
             RefreshState();
         };
+        // Поле адресов сохраняется не на каждый символ, а при потере фокуса/выгрузке.
+        Unloaded += (_, _) => SaveExtraUrls();
     }
 
     private void RefreshState()
@@ -43,10 +46,18 @@ public partial class ZapretSettingsView : UserControl
                 }
                 : 0;
 
+            // Контрольные адреса теста — доступны всегда, независимо от наличия сборки.
+            var settings = SettingsService.Current;
+            TestYouTubeToggle.IsChecked = settings.ZapretTestYouTube;
+            TestDiscordToggle.IsChecked = settings.ZapretTestDiscord;
+            TestExtraBox.Text = settings.ZapretTestExtraUrls is { } custom
+                ? string.Join(Environment.NewLine, custom)
+                : "";
+
             VersionText.Text = Loc.T("CurrentVersion") + ": " +
-                (string.IsNullOrEmpty(SettingsService.Current.ZapretVersion)
+                (string.IsNullOrEmpty(settings.ZapretVersion)
                     ? "—"
-                    : SettingsService.Current.ZapretVersion);
+                    : settings.ZapretVersion);
         }
         finally
         {
@@ -77,6 +88,46 @@ public partial class ZapretSettingsView : UserControl
         ZapretService.Instance.SetIPSetMode(mode);
         if (ZapretService.Instance.IsRunning)
             Task.Run(() => ZapretService.Instance.RestartActive());
+    }
+
+    // ---------------- Контрольные адреса теста ----------------
+
+    private void TestRequiredToggle_Click(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        SettingsService.Current.ZapretTestYouTube = TestYouTubeToggle.IsChecked == true;
+        SettingsService.Current.ZapretTestDiscord = TestDiscordToggle.IsChecked == true;
+        SettingsService.Save();
+    }
+
+    private void TestExtraBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        if (_loading) return;
+        _extraDirty = true; // пользователь реально правил список
+    }
+
+    private void TestExtraBox_LostFocus(object sender, RoutedEventArgs e) => SaveExtraUrls();
+
+    /// <summary>Сохраняет пользовательский список дополнительных адресов (по строкам).</summary>
+    private void SaveExtraUrls()
+    {
+        // Не пишем файл, если поле не редактировали или значения не изменились —
+        // иначе дефолтный список «закрепился» бы как пользовательский.
+        if (_loading || !_extraDirty || TestExtraBox is null) return;
+
+        var urls = TestExtraBox.Text
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
+        if (SettingsService.Current.ZapretTestExtraUrls is { } current && current.SequenceEqual(urls))
+        {
+            _extraDirty = false;
+            return;
+        }
+        SettingsService.Current.ZapretTestExtraUrls = urls;
+        SettingsService.Save();
+        _extraDirty = false;
     }
 
     // ---------------- Обновление сборки ----------------
@@ -128,6 +179,13 @@ public partial class ZapretSettingsView : UserControl
         IPSetAnyItem.Content = Loc.T("ZpIPSetAny");
         IPSetNoneItem.Content = Loc.T("ZpIPSetNone");
         IPSetDesc.Text = Loc.T("ZpIPSetDesc");
+
+        TestUrlsHeader.Text = Loc.T("ZpTestUrlsCard");
+        TestUrlsDesc.Text = Loc.T("ZpTestUrlsDesc");
+        TestYouTubeToggle.Content = Loc.T("ZpTestYouTube");
+        TestDiscordToggle.Content = Loc.T("ZpTestDiscord");
+        TestExtraLabel.Text = Loc.T("ZpTestExtraLabel");
+        TestExtraHint.Text = Loc.T("ZpTestExtraHint");
 
         UpdateHeader.Text = Loc.T("ZpUpdateCard");
         UpdateText.Text = Loc.T("ZpUpdate");

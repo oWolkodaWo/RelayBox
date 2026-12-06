@@ -11,7 +11,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>RelayBox</AssemblyName>
     <RootNamespace>ProxiGUI</RootNamespace>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
 
     <!-- ==== Размер single-file сборки ====
          Без сжатия self-contained exe весит ~160 МБ (весь рантайм .NET + WPF).

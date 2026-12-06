@@ -19,11 +19,13 @@ namespace ProxiGUI.Views;
 public partial class ZapretMainView : UserControl
 {
     private bool _busy;
+    private CancellationTokenSource? _testCts;
     private string _search = "";
 
     private static readonly SolidColorBrush GreenBrush = new(Color.FromRgb(0x3F, 0xB9, 0x50));
     private static readonly SolidColorBrush GrayBrush = new(Color.FromRgb(0x8B, 0x94, 0x9E));
     private static readonly SolidColorBrush OrangeBrush = new(Color.FromRgb(0xF0, 0x88, 0x3E));
+    private static readonly SolidColorBrush RedBrush = new(Color.FromRgb(0xE5, 0x53, 0x53));
     private static readonly SolidColorBrush RowBackground = new(Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
     private static readonly SolidColorBrush StarGray = new(Color.FromRgb(0x6E, 0x76, 0x81));
 
@@ -182,7 +184,15 @@ public partial class ZapretMainView : UserControl
         {
             FontSize = 11.5,
             Margin = new Thickness(8, 0, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center
+            VerticalAlignment = VerticalAlignment.Center,
+            Background = Brushes.Transparent, // чтобы вся область ловила клик
+            Cursor = Cursors.Hand
+        };
+        // Клик по результату — подробный разбор (не проваливается в выбор строки).
+        resultText.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            ShowDetails(strategy);
         };
         ApplyTestResult(strategy, resultText);
 
@@ -290,16 +300,144 @@ public partial class ZapretMainView : UserControl
         if (!ZapretTestService.Instance.Results.TryGetValue(strategy.Name, out var result))
             return;
 
-        var ok = result.Failed.Count == 0 && result.Ok > 0;
-        target.Text = string.Format(Loc.T("ZpTestResult"), result.Ok, result.Total);
-        target.Foreground = ok ? GreenBrush : OrangeBrush;
+        if (result.HasError)
+        {
+            target.Text = Loc.T("ZpTestError");
+            target.Foreground = RedBrush;
+            target.ToolTip = string.Join("\n", result.Errors);
+            return;
+        }
 
-        var tips = new List<string>();
-        if (result.Failed.Count > 0)
-            tips.Add(Loc.T("ZpTestFailedTitle") + "\n" + string.Join("\n", result.Failed));
-        if (result.Skipped is { Count: > 0 })
-            tips.Add(Loc.T("ZpTestSkippedTitle") + "\n" + string.Join("\n", result.Skipped));
-        target.ToolTip = tips.Count > 0 ? string.Join("\n\n", tips) : null;
+        // Вердикт — по обязательным группам (YouTube/Discord). Если тумблеры выключены,
+        // показываем просто число открывшихся адресов.
+        target.Text = RequiredSummary(result);
+        target.Foreground = result.Passed ? GreenBrush : OrangeBrush;
+        target.ToolTip = Loc.T("ZpTestDetailsHint");
+    }
+
+    /// <summary>«YouTube ✓ · Discord ✗» — статус обязательных групп; иначе «N/M ОК».</summary>
+    private static string RequiredSummary(ZapretTestResult result)
+    {
+        var groups = result.RequiredGroups;
+        if (groups.Count == 0)
+            return string.Format(Loc.T("ZpTestResult"), result.Ok, result.Total);
+        return string.Join("   ", groups.Select(g => g.Group + (g.Ok ? " ✓" : " ✗")));
+    }
+
+    /// <summary>Подробный разбор результатов стратегии: список целей со статусами.</summary>
+    private async void ShowDetails(ZapretStrategy strategy)
+    {
+        if (Window.GetWindow(this) is not MainWindow window) return;
+        if (!ZapretTestService.Instance.Results.TryGetValue(strategy.Name, out var result)) return;
+
+        var dialog = new Wpf.Ui.Controls.ContentDialog(window.DialogHostControl)
+        {
+            Title = strategy.Name,
+            Content = BuildDetailsPanel(result),
+            CloseButtonText = Loc.T("ZpTestClose")
+        };
+        await dialog.ShowAsync();
+    }
+
+    private static UIElement BuildDetailsPanel(ZapretTestResult result)
+    {
+        // Отступ справа под оверлейный скроллбар ContentDialog — иначе он перекрывает статус.
+        var root = new StackPanel { MinWidth = 420, MaxWidth = 560, Margin = new Thickness(0, 0, 14, 0) };
+
+        if (result.HasError)
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = string.Join("\n", result.Errors),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = OrangeBrush,
+                FontSize = 13
+            });
+            return root;
+        }
+
+        if (result.RequiredGroups.Count > 0)
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = RequiredSummary(result),
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 2)
+            });
+            root.Children.Add(new TextBlock
+            {
+                Text = string.Format(Loc.T("ZpTestDetailsExtra"), result.OptionalOk, result.OptionalTotal),
+                Opacity = 0.75,
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+        }
+        else
+        {
+            root.Children.Add(new TextBlock
+            {
+                Text = string.Format(Loc.T("ZpTestDetailsAll"), result.Ok, result.Total),
+                Opacity = 0.75,
+                FontSize = 12,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+        }
+
+        var list = new StackPanel();
+        // Обязательные цели сверху, дальше — по порядку файла.
+        foreach (var t in result.Targets.OrderByDescending(t => t.Required))
+        {
+            var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var left = new StackPanel();
+            left.Children.Add(new TextBlock
+            {
+                Text = t.Name,
+                FontSize = 13,
+                FontWeight = t.Required ? FontWeights.SemiBold : FontWeights.Normal,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            left.Children.Add(new TextBlock
+            {
+                Text = !t.IsOk && !string.IsNullOrEmpty(t.Note)
+                    ? $"{t.Address}  ({t.Note})"
+                    : t.Address,
+                FontSize = 11.5,
+                Opacity = 0.6,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            Grid.SetColumn(left, 0);
+
+            var status = new TextBlock
+            {
+                Text = StatusText(t),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 12.5,
+                Margin = new Thickness(12, 0, 0, 0),
+                Foreground = t.IsOk ? GreenBrush : (t.IsPing ? OrangeBrush : RedBrush)
+            };
+            Grid.SetColumn(status, 1);
+
+            row.Children.Add(left);
+            row.Children.Add(status);
+            list.Children.Add(row);
+        }
+
+        // Скролл обеспечивает сам ContentDialog — свой ScrollViewer не добавляем,
+        // иначе получается два ползунка.
+        root.Children.Add(list);
+        return root;
+    }
+
+    private static string StatusText(ZapretTargetResult t)
+    {
+        if (t.IsPing)
+            return t.IsOk ? $"{t.PingMs} ms" : Loc.T("ZpTestStatusTimeout");
+        return t.IsOk ? Loc.T("ZpTestStatusOk") : Loc.T("ZpTestStatusError");
     }
 
     // ---------------- Тесты ----------------
@@ -312,7 +450,12 @@ public partial class ZapretMainView : UserControl
 
     private async void TestAll_Click(object sender, RoutedEventArgs e)
     {
-        if (_busy) return;
+        // Во время прогона эта же кнопка работает как «Остановить».
+        if (_busy)
+        {
+            _testCts?.Cancel();
+            return;
+        }
         var strategies = ZapretService.Instance.ScanStrategies();
         if (strategies.Count == 0) return;
         await RunTestsAsync(strategies);
@@ -321,34 +464,58 @@ public partial class ZapretMainView : UserControl
     private async Task RunTestsAsync(List<ZapretStrategy> strategies)
     {
         _busy = true;
-        TestAllBtn.IsEnabled = false;
+        _testCts = new CancellationTokenSource();
+        var token = _testCts.Token;
+        TestAllBtn.IsEnabled = true; // кнопка активна: во время прогона она «Остановить»
         ToggleButton.IsEnabled = false;
         TestProgress.Visibility = Visibility.Visible;
         TestProgress.Value = 0;
         TestSummary.Visibility = Visibility.Collapsed;
-        TestAllText.Text = Loc.T("ZpTesting");
+        TestAllText.Text = Loc.T("ZpTestStop");
 
         var passed = 0;
+        var stopped = false;
+        string? firstError = null;
         try
         {
             for (var i = 0; i < strategies.Count; i++)
             {
+                if (token.IsCancellationRequested) { stopped = true; break; }
+
                 // Весь тест — строго в фоновом потоке, UI не блокируется.
                 var strategy = strategies[i];
                 var result = await Task.Run(async () =>
                 {
-                    try { return await ZapretTestService.Instance.TestStrategyAsync(strategy); }
+                    try { return await ZapretTestService.Instance.TestStrategyAsync(strategy, token); }
+                    catch (OperationCanceledException) { return ZapretTestResult.Error("тест остановлен"); }
                     catch (Exception ex)
                     {
-                        return new ZapretTestResult(0, 0, new List<string> { ex.Message });
+                        return ZapretTestResult.Error(ex.Message);
                     }
                 });
 
-                if (result.Failed.Count == 0 && result.Ok > 0) passed++;
+                // Прервали — не учитываем текущую стратегию и выходим.
+                if (token.IsCancellationRequested) { stopped = true; break; }
+
+                if (result.Passed) passed++;
+                if (result.HasError && firstError is null)
+                    firstError = result.Errors.FirstOrDefault();
                 TestProgress.Value = (i + 1) * 100.0 / strategies.Count;
                 RebuildStrategyList();
             }
-            TestSummary.Text = string.Format(Loc.T("ZpTestSummary"), passed, strategies.Count);
+
+            if (stopped)
+            {
+                TestSummary.Text = Loc.T("ZpTestStopped");
+            }
+            else
+            {
+                var summary = string.Format(Loc.T("ZpTestSummary"), passed, strategies.Count);
+                // Если ничего не прошло и была ошибка запуска — покажем её причину, а не только счёт.
+                if (passed == 0 && firstError is not null)
+                    summary += "  ·  " + firstError;
+                TestSummary.Text = summary;
+            }
             TestSummary.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
@@ -358,6 +525,8 @@ public partial class ZapretMainView : UserControl
         }
         finally
         {
+            _testCts?.Dispose();
+            _testCts = null;
             TestProgress.Visibility = Visibility.Collapsed;
             TestAllText.Text = Loc.T("ZpTestAll");
             TestAllBtn.IsEnabled = true;

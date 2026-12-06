@@ -21,13 +21,13 @@
 | `Views/MainView` | «Приложения»: список правил ProxiFyre (имя процесса, тумблер, удаление), добавление из запущенных / по .exe |
 | `Views/SettingsView` | «Параметры» ProxiFyre: подключение, сеть, TLS, обновление ядра, логи, секция драйвера ndisrd |
 | `Views/AppSettingsView` | Общие «Настройки»: язык, проверка обновлений, автозапуск (Windows / ProxiFyre / Zapret) |
-| `Views/ZapretMainView` | «Стратегии» Zapret: поиск, избранное (звёздочки), старт/стоп, тесты, скачивание сборки. Строки — Border (не Card); `IsInsideButton()` защищает клик по строке от кнопки «Тест» |
-| `Views/ZapretSettingsView` | «Параметры» Zapret: Game Filter, IPSet (3 режима), обновление сборки |
+| `Views/ZapretMainView` | «Стратегии» Zapret: поиск, избранное (звёздочки), старт/стоп, тесты, скачивание сборки; клик по результату — ContentDialog с разбором по адресам; во время прогона кнопка «Проверить все» становится «Остановить» (прерывание через CancellationToken). Строки — Border (не Card); `IsInsideButton()` защищает клик по строке от кнопки «Тест» |
+| `Views/ZapretSettingsView` | «Параметры» Zapret: Game Filter, IPSet (3 режима), контрольные адреса теста (тумблеры YouTube/Discord + список доп. адресов), обновление сборки |
 | `Views/HelpView` | Справка |
 | `ProcessPickerWindow` | Окно выбора из запущенных процессов (с иконками) |
 | `Services/ProxifierService` | Start/Stop/Restart ProxiFyre (CreateNoWindow, UseShellExecute=false), KillByPath, привязка к Job Object |
-| `Services/ZapretService` | Парсер батников стратегий, запуск winws2, `EnsureUserLists()` (создаёт ipset-exclude-user.txt / list-general-user.txt / list-exclude-user.txt как service.bat), `KillStrayWinws2` (`sc stop zapret` + kill), `UnloadWinDivert` (sc stop/delete драйвера при остановке/выходе — иначе файлы заблокированы), LastOutput (последние 30 строк вывода) |
-| `Services/ZapretTestService` | Singleton `Instance`; тест стратегий: DNS-префильтр несуществующих доменов (→ Skipped), срез префиксов `^`/`*` из списков |
+| `Services/ZapretService` | Парсер батников стратегий, запуск winws2, `EnsureUserLists()` (создаёт ipset-exclude-user.txt / list-general-user.txt / list-exclude-user.txt как service.bat), `KillStrayWinws2` (`sc stop zapret` + kill), `StopWinDivertDriver` (только `sc stop`, БЕЗ delete — удаление службы при живом драйвере вешает WinDivert до перезагрузки), LastOutput (последние 30 строк вывода) |
+| `Services/ZapretTestService` | Singleton `Instance`; тест стратегий: цели парсит из `zapret\utils\targets.txt` (формат `Name = "url"` / `PING:ip`, есть встроенный дубль), обязательные YouTube/Discord (тумблеры в настройках) задают вердикт, остальные + свои адреса — только справка; ICMP-пинг для ping-целей; `TestStrategyAsync(strategy, token)` поддерживает прерывание (отменённый curl убивается) |
 | `Services/ZapretUpdateService` | Скачивание/обновление сборки zapret-discord-youtube с GitHub |
 | `Services/UpdateService` | Обновление ядра ProxiFyre с GitHub (User-Agent: RelayBox) |
 | `Services/DriverService` | Драйвер ndisrd (wiresock/ndisapi): статус через службу + ndisrd.sys, установка msi x64 через `msiexec /passive`, временный файл в %TEMP% (try/finally) |

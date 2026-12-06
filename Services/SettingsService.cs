@@ -30,6 +30,19 @@ public sealed class AppSettings
     /// <summary>Избранные стратегии Zapret (закрепляются наверху списка).</summary>
     public List<string> ZapretFavorites { get; set; } = new();
 
+    /// <summary>Тест стратегий Zapret: считать YouTube обязательным адресом (влияет на вердикт).</summary>
+    public bool ZapretTestYouTube { get; set; } = true;
+
+    /// <summary>Тест стратегий Zapret: считать Discord обязательным адресом (влияет на вердикт).</summary>
+    public bool ZapretTestDiscord { get; set; } = true;
+
+    /// <summary>
+    /// Тест стратегий Zapret: дополнительные (необязательные) адреса, по одному в строке.
+    /// null — пользователь ещё не трогал список, используется набор по умолчанию;
+    /// пустой список — пользователь стёр всё (дополнительные проверки не выполняются).
+    /// </summary>
+    public List<string>? ZapretTestExtraUrls { get; set; }
+
     /// <summary>Фоновая проверка обновлений движков при старте программы.</summary>
     public bool CheckUpdatesOnStartup { get; set; } = true;
 
