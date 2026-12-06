@@ -26,7 +26,7 @@
 | `Views/HelpView` | Справка |
 | `ProcessPickerWindow` | Окно выбора из запущенных процессов (с иконками) |
 | `Services/ProxifierService` | Start/Stop/Restart ProxiFyre (CreateNoWindow, UseShellExecute=false), KillByPath, привязка к Job Object |
-| `Services/ZapretService` | Парсер батников стратегий, запуск winws2, `EnsureUserLists()` (создаёт ipset-exclude-user.txt / list-general-user.txt / list-exclude-user.txt как service.bat), `KillStrayWinws2` (`sc stop zapret` + kill), LastOutput (последние 30 строк вывода) |
+| `Services/ZapretService` | Парсер батников стратегий, запуск winws2, `EnsureUserLists()` (создаёт ipset-exclude-user.txt / list-general-user.txt / list-exclude-user.txt как service.bat), `KillStrayWinws2` (`sc stop zapret` + kill), `UnloadWinDivert` (sc stop/delete драйвера при остановке/выходе — иначе файлы заблокированы), LastOutput (последние 30 строк вывода) |
 | `Services/ZapretTestService` | Singleton `Instance`; тест стратегий: DNS-префильтр несуществующих доменов (→ Skipped), срез префиксов `^`/`*` из списков |
 | `Services/ZapretUpdateService` | Скачивание/обновление сборки zapret-discord-youtube с GitHub |
 | `Services/UpdateService` | Обновление ядра ProxiFyre с GitHub (User-Agent: RelayBox) |
