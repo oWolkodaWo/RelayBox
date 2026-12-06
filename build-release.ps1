@@ -29,13 +29,17 @@ Write-Host '==> Publishing self-contained single file (win-x64, compressed)...'
     -o $out
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
-Write-Host '==> Cleaning and preparing folder structure...'
-Remove-Item (Join-Path $out '*.pdb') -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $out 'proxigui-settings.json') -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $out 'cache') -Recurse -ErrorAction SilentlyContinue
-# Empty engine folders: filled via in-app download buttons.
-New-Item -ItemType Directory -Force (Join-Path $out 'core')   | Out-Null
-New-Item -ItemType Directory -Force (Join-Path $out 'zapret') | Out-Null
+Write-Host '==> Preparing clean release folder...'
+# Архив собираем из отдельной staging-папки: в него попадают только exe,
+# lang\*.json и ПУСТЫЕ core\/zapret\ (движки пользователь скачивает кнопками).
+# Так в архив не утекут локально скачанные ProxiFyre/Zapret/драйверы.
+$stage = Join-Path $root 'release\_stage'
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $stage | Out-Null
+Copy-Item (Join-Path $out 'RelayBox.exe') $stage -Force
+Copy-Item (Join-Path $out 'lang') $stage -Recurse -Force
+New-Item -ItemType Directory -Force (Join-Path $stage 'core')   | Out-Null
+New-Item -ItemType Directory -Force (Join-Path $stage 'zapret') | Out-Null
 
 Write-Host '==> Packing archive...'
 Remove-Item $zip -ErrorAction SilentlyContinue
@@ -48,8 +52,8 @@ $fs = [System.IO.File]::Open($zip, 'Create')
 try {
     $archive = New-Object System.IO.Compression.ZipArchive($fs, 'Create')
     try {
-        Get-ChildItem $out -Recurse -Force | ForEach-Object {
-            $rel = $_.FullName.Substring($out.Length + 1).Replace('\', '/')
+        Get-ChildItem $stage -Recurse -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
             if ($_.PSIsContainer) {
                 if (-not (Get-ChildItem $_.FullName -Force)) {
                     $archive.CreateEntry("$rel/") | Out-Null
@@ -65,6 +69,7 @@ try {
 } finally {
     $fs.Dispose()
 }
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 $sizeMB = [math]::Round((Get-Item $zip).Length / 1MB, 1)
 $exe = Join-Path $out 'RelayBox.exe'
