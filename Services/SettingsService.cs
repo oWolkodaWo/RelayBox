@@ -10,7 +10,7 @@ namespace ProxiGUI.Services;
 public sealed class AppSettings
 {
     /// <summary>Автоматически запускать ProxiFyre при старте GUI.</summary>
-    public bool AutoStartProxy { get; set; } = true;
+    public bool AutoStartProxy { get; set; }
 
     /// <summary>Код языка интерфейса (имя файла в lang/ без .json).</summary>
     public string Language { get; set; } = "ru";

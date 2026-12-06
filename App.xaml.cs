@@ -77,8 +77,11 @@ public partial class App : System.Windows.Application
         // пересоздаём задачу Планировщика с актуальным путём.
         AutorunService.EnsureUpToDate();
 
-        // Умный старт: тихо поднимаем движок, если включено в настройках.
-        if (SettingsService.Current.AutoStartProxy && !ProxifierService.Instance.IsRunning)
+        // Умный старт: тихо поднимаем движок, если включено в настройках
+        // и есть что проксировать (иначе движок завершится сразу).
+        if (SettingsService.Current.AutoStartProxy
+            && !ProxifierService.Instance.IsRunning
+            && GuiState.Instance.HasEnabledEntries)
         {
             GuiState.Instance.ApplyNow();
             Task.Run(() => ProxifierService.Instance.Start(out _));

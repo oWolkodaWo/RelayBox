@@ -151,6 +151,14 @@ public partial class OverviewView : UserControl
             Task.Run(() => service.Stop());
             return;
         }
+        // Без включённых приложений движок запустится и тут же завершится —
+        // честно объясняем это до старта.
+        if (!GuiState.Instance.HasEnabledEntries)
+        {
+            GuiState.NotifyNoEnabledApps();
+            return;
+        }
+
         GuiState.Instance.ApplyNow();
         Task.Run(() =>
         {
@@ -220,6 +228,11 @@ public partial class OverviewView : UserControl
         }
 
         GuiState.Instance.ApplyNow();
+        // Без включённых приложений ProxiFyre не стартует — предупреждаем,
+        // но Zapret всё равно запускаем.
+        var startPf = GuiState.Instance.HasEnabledEntries;
+        if (!startPf) GuiState.NotifyNoEnabledApps();
+
         // ВАЖНО: выбранную стратегию читаем в UI-потоке — обращение к
         // ZpStrategyBox из фоновой задачи бросает InvalidOperationException
         // («владельцем объекта является другой поток») и Zapret не стартует.
@@ -234,7 +247,7 @@ public partial class OverviewView : UserControl
 
         Task.Run(() =>
         {
-            pf.Start(out _);
+            if (startPf) pf.Start(out _);
             if (strategy is null) return;
             if (!zp.Start(strategy, out _)) return;
 

@@ -158,6 +158,13 @@ public partial class MainWindow : FluentWindow
         }
         else
         {
+            // Без включённых приложений движок завершится сразу — объясняем.
+            if (!GuiState.Instance.HasEnabledEntries)
+            {
+                GuiState.NotifyNoEnabledApps();
+                return;
+            }
+
             GuiState.Instance.ApplyNow();
             Task.Run(() =>
             {

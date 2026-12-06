@@ -17,6 +17,16 @@ public sealed class GuiState
     public ObservableCollection<AppEntry> Entries { get; } = new();
     public string Endpoint { get; set; } = ConfigService.DefaultEndpoint;
 
+    /// <summary>Есть ли хотя бы одно включённое приложение для проксирования.</summary>
+    public bool HasEnabledEntries => Entries.Any(e => e.Enabled);
+
+    /// <summary>Всплывашка: запуск ProxiFyre без единого включённого приложения бессмысленнен.</summary>
+    public static void NotifyNoEnabledApps()
+        => MainWindow.Toast(
+            Localization.Loc.T("PfNoAppsTitle"),
+            Localization.Loc.T("PfNoAppsText"),
+            Wpf.Ui.Controls.ControlAppearance.Caution);
+
     private readonly DispatcherTimer _applyTimer;
 
     /// <summary>Любое изменение, которое надо сохранить в app-config.json.</summary>
