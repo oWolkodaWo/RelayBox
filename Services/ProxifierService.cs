@@ -172,17 +172,31 @@ public sealed class ProxifierService
             var query = RunHidden("sc.exe", "query ProxiFyreService", out var queryOut);
             if (query == 0)
             {
-                conflict = true;
-                // Сначала переводим в ручной запуск, чтобы не поднималась после перезагрузки,
-                // затем останавливаем текущий экземпляр.
-                RunHidden("sc.exe", "config ProxiFyreService start= demand", out _);
-                RunHidden("sc.exe", "stop ProxiFyreService", out _);
-                // Даём службе остановиться.
-                for (var i = 0; i < 20; i++)
+                // Конфликт — только если служба реально РАБОТАЕТ.
+                // Сам факт её наличия в остановленном виде нам не мешает.
+                var running = queryOut.Contains("RUNNING", StringComparison.OrdinalIgnoreCase)
+                              && !queryOut.Contains("NOT_RUNNING", StringComparison.OrdinalIgnoreCase)
+                              || queryOut.Contains("START_PENDING", StringComparison.OrdinalIgnoreCase);
+                if (running)
                 {
-                    Thread.Sleep(500);
-                    RunHidden("sc.exe", "query ProxiFyreService", out var state);
-                    if (state.Contains("STOPPED", StringComparison.OrdinalIgnoreCase)) break;
+                    conflict = true;
+                    RunHidden("sc.exe", "stop ProxiFyreService", out _);
+                    // Даём службе остановиться.
+                    for (var i = 0; i < 20; i++)
+                    {
+                        Thread.Sleep(500);
+                        RunHidden("sc.exe", "query ProxiFyreService", out var state);
+                        if (state.Contains("STOPPED", StringComparison.OrdinalIgnoreCase)) break;
+                    }
+                }
+
+                // Если служба стоит в автозапуске — тихо переводим в ручной режим,
+                // чтобы после перезагрузки она снова не перехватила драйвер.
+                // Это не конфликт, уведомление не показываем.
+                if (RunHidden("sc.exe", "qc ProxiFyreService", out var qc) == 0
+                    && qc.Contains("AUTO_START", StringComparison.OrdinalIgnoreCase))
+                {
+                    RunHidden("sc.exe", "config ProxiFyreService start= demand", out _);
                 }
             }
         }
