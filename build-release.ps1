@@ -17,7 +17,7 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     $dotnet = 'C:\Program Files\dotnet\dotnet.exe'
 }
 
-$version = '1.0.1'
+$version = '1.0.2'
 $out = Join-Path $root 'release\RelayBox'
 $zip = Join-Path $root "release\RelayBox-v$version-win-x64.zip"
 
