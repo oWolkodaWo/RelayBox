@@ -32,6 +32,11 @@ public static class AutorunService
         var (code, output) = RunSchtasks(
             $"/Create /TN \"{TaskName}\" /SC ONLOGON /RL HIGHEST /F /TR \"\\\"{exe}\\\" --minimized\"");
         error = code == 0 ? null : output;
+        if (code == 0)
+        {
+            SettingsService.Current.AutorunExePath = exe;
+            SettingsService.Save();
+        }
         return code == 0;
     }
 
@@ -39,7 +44,39 @@ public static class AutorunService
     {
         var (code, output) = RunSchtasks($"/Delete /TN \"{TaskName}\" /F");
         error = code == 0 ? null : output;
+        if (code == 0)
+        {
+            SettingsService.Current.AutorunExePath = "";
+            SettingsService.Save();
+        }
         return code == 0;
+    }
+
+    /// <summary>
+    /// Самолечение автозапуска: вызывается при старте программы.
+    /// Если программу перенесли в другую папку (задача ссылается на старый путь)
+    /// или задача пропала, а автозапуск был включён — пересоздаём задачу тихо.
+    /// </summary>
+    public static void EnsureUpToDate()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exe)) return;
+
+            var registered = SettingsService.Current.AutorunExePath;
+            var taskExists = IsEnabled();
+
+            // Автозапуск не включался — нечего чинить.
+            if (!taskExists && string.IsNullOrEmpty(registered)) return;
+
+            // Путь совпадает и задача жива — всё хорошо.
+            if (taskExists && string.Equals(registered, exe, StringComparison.OrdinalIgnoreCase)) return;
+
+            // Перенос папки или потерянная задача: пересоздаём с текущим путём.
+            Enable(out _);
+        }
+        catch { }
     }
 
     private static (int ExitCode, string Output) RunSchtasks(string arguments)

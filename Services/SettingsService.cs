@@ -36,6 +36,12 @@ public sealed class AppSettings
     /// <summary>Известные версии движков (теги релизов) — для фоновой проверки обновлений.</summary>
     public string ProxiFyreVersion { get; set; } = "";
     public string ZapretVersion { get; set; } = "";
+
+    /// <summary>
+    /// Путь к exe, для которого создана задача автозапуска.
+    /// Если программу перенесли в другую папку — задача пересоздаётся при старте.
+    /// </summary>
+    public string AutorunExePath { get; set; } = "";
 }
 
 public static class SettingsService

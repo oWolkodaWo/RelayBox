@@ -73,6 +73,10 @@ public partial class App : System.Windows.Application
         NLogConfigService.EnsureConfig(GuiState.Instance.Config.CoreDirectory);
         NLogConfigService.CleanupOversizedLog(GuiState.Instance.Config.CoreDirectory);
 
+        // Самолечение автозапуска: если программу перенесли в другую папку,
+        // пересоздаём задачу Планировщика с актуальным путём.
+        AutorunService.EnsureUpToDate();
+
         // Умный старт: тихо поднимаем движок, если включено в настройках.
         if (SettingsService.Current.AutoStartProxy && !ProxifierService.Instance.IsRunning)
         {

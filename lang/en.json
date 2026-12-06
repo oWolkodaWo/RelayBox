@@ -118,6 +118,8 @@
     "ZpFavorite": "Favorite (pin to top)",
     "ZpAutoPickedTitle": "Zapret strategy",
     "ZpAutoPickedText": "No strategy was selected, so the first one from the list was started — \"{0}\".",
+    "PfConflictTitle": "Conflicting ProxiFyre copy stopped",
+    "PfConflictText": "An installed \"ProxiFyre Service\" (C:\\Program Files\\ProxiFyre) conflicts with the RelayBox engine. The service was stopped and switched to manual start. If you don't need it, uninstall ProxiFyre via \"Installed apps\".",
 
     "DrvHeader": "Capture driver (Windows Packet Filter)",
     "DrvInstalled": "Installed (v{0})",

@@ -118,6 +118,8 @@
     "ZpFavorite": "В избранное (закрепить наверху)",
     "ZpAutoPickedTitle": "Стратегия Zapret",
     "ZpAutoPickedText": "Стратегия не была выбрана, поэтому запущена первая из списка — «{0}».",
+    "PfConflictTitle": "Остановлена чужая копия ProxiFyre",
+    "PfConflictText": "Обнаружена установленная служба «ProxiFyre Service» (C:\\Program Files\\ProxiFyre) — она конфликтует с движком RelayBox. Служба остановлена и переведена в ручной запуск. Если она вам не нужна, удалите ProxiFyre через «Установленные приложения».",
 
     "DrvHeader": "Драйвер перехвата (Windows Packet Filter)",
     "DrvInstalled": "Установлен (v{0})",
