@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ProxiGUI.Localization;
 using ProxiGUI.Services;
 using Wpf.Ui.Controls;
@@ -8,19 +10,30 @@ using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 using MessageBox = System.Windows.MessageBox;
 using MessageBoxButton = System.Windows.MessageBoxButton;
+using MediaColor = System.Windows.Media.Color;
 
 namespace ProxiGUI;
 
 /// <summary>Оболочка: шапка TitleBar, навигация по вкладкам, системный трей.</summary>
 public partial class MainWindow : FluentWindow
 {
-    private readonly Views.OverviewView _overviewView = new();
-    private readonly Views.MainView _mainView = new();
-    private readonly Views.SettingsView _settingsView = new();
-    private readonly Views.HelpView _helpView = new();
-    private readonly Views.ZapretMainView _zpMainView = new();
-    private readonly Views.ZapretSettingsView _zpSettingsView = new();
-    private readonly Views.AppSettingsView _appSettingsView = new();
+    // Вкладки создаются лениво: неоткрытые не парсят свой BAML и не держат
+    // визуальное дерево в памяти (минус десятки МБ, особенно в трее).
+    private Views.OverviewView? _overviewView;
+    private Views.MainView? _mainView;
+    private Views.SettingsView? _settingsView;
+    private Views.HelpView? _helpView;
+    private Views.ZapretMainView? _zpMainView;
+    private Views.ZapretSettingsView? _zpSettingsView;
+    private Views.AppSettingsView? _appSettingsView;
+
+    private Views.OverviewView OverviewView => _overviewView ??= new();
+    private Views.MainView AppsView => _mainView ??= new();
+    private Views.SettingsView PfSettingsView => _settingsView ??= new();
+    private Views.HelpView HelpViewControl => _helpView ??= new();
+    private Views.ZapretMainView ZpStrategiesView => _zpMainView ??= new();
+    private Views.ZapretSettingsView ZpSettingsView => _zpSettingsView ??= new();
+    private Views.AppSettingsView AppSettingsViewControl => _appSettingsView ??= new();
 
     private Forms.NotifyIcon? _tray;
     private Forms.ToolStripMenuItem? _trayOpenItem;
@@ -39,13 +52,12 @@ public partial class MainWindow : FluentWindow
         InitializeComponent();
         _current = this;
 
-        ViewHost.Content = _overviewView;
+        ViewHost.Content = OverviewView;
 
-        ProxifierService.Instance.StateChanged += (_, _) =>
-        {
-            // При завершении приложения Dispatcher уже может быть недоступен.
-            try { Dispatcher.Invoke(UpdateTray); } catch { }
-        };
+        ProxifierService.Instance.StateChanged += (_, _) => OnStateChangedSafe();
+        ZapretService.Instance.StateChanged += (_, _) => OnStateChangedSafe();
+        ProxyMonitorService.Instance.StateChanged += (_, _) => OnStateChangedSafe();
+        GuiState.Instance.Entries.CollectionChanged += (_, _) => OnStateChangedSafe();
         Loc.Changed += ApplyLocalization;
 
         Closing += OnClosing;
@@ -54,6 +66,14 @@ public partial class MainWindow : FluentWindow
         InitTray();
         ApplyLocalization();
         UpdateTray();
+        UpdateStatusBar();
+    }
+
+    /// <summary>События сервисов приходят из фоновых потоков — маршалим в UI.</summary>
+    private void OnStateChangedSafe()
+    {
+        // При завершении приложения Dispatcher уже может быть недоступен.
+        try { Dispatcher.Invoke(() => { UpdateTray(); UpdateStatusBar(); }); } catch { }
     }
 
     // ---------------- Навигация ----------------
@@ -121,13 +141,13 @@ public partial class MainWindow : FluentWindow
 
         ViewHost.Content = (btn.Tag as string) switch
         {
-            "apps" => _mainView,
-            "pf-settings" => _settingsView,
-            "zp-strategies" => _zpMainView,
-            "zp-settings" => _zpSettingsView,
-            "app-settings" => _appSettingsView,
-            "help" => _helpView,
-            _ => (object)_overviewView
+            "apps" => AppsView,
+            "pf-settings" => PfSettingsView,
+            "zp-strategies" => ZpStrategiesView,
+            "zp-settings" => ZpSettingsView,
+            "app-settings" => AppSettingsViewControl,
+            "help" => HelpViewControl,
+            _ => (object)OverviewView
         };
     }
 
@@ -192,6 +212,7 @@ public partial class MainWindow : FluentWindow
         if (_trayOpenItem is not null) _trayOpenItem.Text = Loc.T("TrayOpen");
         if (_trayExitItem is not null) _trayExitItem.Text = Loc.T("TrayExit");
         UpdateTray();
+        UpdateStatusBar();
     }
 
     // ---------------- Трей ----------------
@@ -254,6 +275,42 @@ public partial class MainWindow : FluentWindow
         Activate();
     }
 
+    // ---------------- Строка состояния ----------------
+
+    // Единая палитра: зелёный — работает, серый — выключено, оранжевый — проблема.
+    private static readonly SolidColorBrush BrushOn = new(MediaColor.FromRgb(0x3F, 0xB9, 0x50));
+    private static readonly SolidColorBrush BrushOff = new(MediaColor.FromRgb(0x8B, 0x94, 0x9E));
+    private static readonly SolidColorBrush BrushWarn = new(MediaColor.FromRgb(0xF0, 0x88, 0x3E));
+
+    private void UpdateStatusBar()
+    {
+        var pf = ProxifierService.Instance;
+        SbPfDot.Fill = pf.IsRunning ? BrushOn : BrushOff;
+        SbPfText.Text = "ProxiFyre — " + Loc.T(pf.IsRunning ? "StatusOn" : "StatusOff");
+
+        var zp = ZapretService.Instance;
+        SbZpDot.Fill = zp.IsRunning ? BrushOn : BrushOff;
+        var zpState = Loc.T(zp.IsRunning ? "StatusOn" : "StatusOff");
+        var strategy = zp.ActiveStrategy ?? SettingsService.Current.ZapretStrategy;
+        SbZpText.Text = zp.IsRunning && !string.IsNullOrEmpty(strategy)
+            ? $"Zapret — {zpState} · {strategy}"
+            : $"Zapret — {zpState}";
+
+        var (brush, key) = ProxyMonitorService.Instance.Current switch
+        {
+            ProxyMonitorService.ProxyState.Up => (BrushOn, "ProxyUp"),
+            ProxyMonitorService.ProxyState.Down => (BrushWarn, "ProxyDown"),
+            ProxyMonitorService.ProxyState.Checking => (BrushOff, "ProxyChecking"),
+            _ => (BrushOff, "ProxyEmpty")
+        };
+        SbProxyDot.Fill = brush;
+        SbProxyText.Text = Loc.T(key);
+        SbProxyText.ToolTip = GuiState.Instance.Endpoint;
+
+        SbAppsText.Text = string.Format(Loc.T("StatusApps"),
+            GuiState.Instance.Entries.Count(en => en.Enabled), GuiState.Instance.Entries.Count);
+    }
+
     private void ExitApp()
     {
         _exitRequested = true;
@@ -266,6 +323,33 @@ public partial class MainWindow : FluentWindow
         if (_exitRequested) return;
         e.Cancel = true;
         Hide();
+        // В трее окно не рисуется: выгружаем рабочий набор, чтобы приложение
+        // не держало десятки МБ, пока свёрнуто. Вернутся при разворачивании.
+        TrimWorkingSet();
+    }
+
+    // ---------------- Рабочий набор ----------------
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    [DllImport("kernel32.dll")]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr min, IntPtr max);
+
+    /// <summary>
+    /// Прижать рабочий набор процесса к минимуму (страницы уходят в pagefile).
+    /// Приемлемо для tray-режима; при показе окна ОС подгрузит их обратно.
+    /// </summary>
+    private static void TrimWorkingSet()
+    {
+        try
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+            SetProcessWorkingSetSize(GetCurrentProcess(), new IntPtr(-1), new IntPtr(-1));
+        }
+        catch { }
     }
 
     private void OnClosed(object? sender, EventArgs e)

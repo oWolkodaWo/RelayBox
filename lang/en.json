@@ -131,6 +131,16 @@
     "OvDrvWarning": "Capture driver is not installed — ProxiFyre will not work.",
     "OvDrvFix": "Fix it",
     "OvEngineMissing": "The ProxiFyre engine is not downloaded yet.",
+    "OvOpenLogs": "Open logs",
+
+    "StatusProxy": "Proxy",
+    "StatusOn": "running",
+    "StatusOff": "stopped",
+    "StatusApps": "Apps: {0} of {1}",
+    "AppsSearchPlaceholder": "Search apps…",
+    "AppsEnableAll": "Enable all",
+    "AppsDisableAll": "Disable all",
+    "AppsNoMatch": "Nothing found",
 
     "HelpWhatTitle": "What RelayBox does",
     "HelpWhatText": "RelayBox is a friendly front-end for two engines: ProxiFyre and Zapret. ProxiFyre routes only the programs you choose (a game, Discord, etc.) through your SOCKS5 proxy, while all other traffic on the PC goes directly as usual. Zapret helps open blocked resources without any proxy at all. Add apps to the list, press Start — and it keeps working quietly, even from the tray.",

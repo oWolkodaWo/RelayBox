@@ -17,14 +17,15 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     $dotnet = 'C:\Program Files\dotnet\dotnet.exe'
 }
 
-$version = '1.0.2'
+$version = '1.0.3'
 $out = Join-Path $root 'release\RelayBox'
 $zip = Join-Path $root "release\RelayBox-v$version-win-x64.zip"
 
-Write-Host '==> Publishing self-contained single file (win-x64)...'
+Write-Host '==> Publishing self-contained single file (win-x64, compressed)...'
 & $dotnet publish -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true `
     -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:EnableCompressionInSingleFile=true `
     -o $out
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
 
@@ -66,5 +67,8 @@ try {
 }
 
 $sizeMB = [math]::Round((Get-Item $zip).Length / 1MB, 1)
+$exe = Join-Path $out 'RelayBox.exe'
+$exeMB = if (Test-Path $exe) { [math]::Round((Get-Item $exe).Length / 1MB, 1) } else { 0 }
 Write-Host ''
 Write-Host "Done: $zip ($sizeMB MB)"
+Write-Host "RelayBox.exe: $exeMB MB"

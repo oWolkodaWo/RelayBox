@@ -11,7 +11,21 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>RelayBox</AssemblyName>
     <RootNamespace>ProxiGUI</RootNamespace>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
+
+    <!-- ==== Размер single-file сборки ====
+         Без сжатия self-contained exe весит ~160 МБ (весь рантайм .NET + WPF).
+         Deflate-сжатие бандла ужимает его до ~65 МБ; автономность сохраняется. -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Не тащим ресурсные сателлиты всех локалей фреймворка. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- ВНИМАНИЕ: InvariantGlobalization включать нельзя — WPF (BAML-загрузчик)
+         требует culture-данные и падает с XamlParseException "en-us". -->
+
+    <!-- ==== Память ====
+         Десктопный workstation GC (без server GC), параллельная сборка мусора. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

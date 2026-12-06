@@ -3,26 +3,42 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,8,20,16">
+        <StackPanel Margin="20,10,20,16">
 
             <!-- Запустить / остановить всё -->
             <ui:Button x:Name="ToggleAllButton"
                        Appearance="Primary"
                        FontSize="16"
                        Padding="0,12"
-                       Margin="0,0,0,14"
+                       Margin="0,0,0,16"
                        Click="ToggleAll_Click" />
 
             <!-- ProxiFyre -->
-            <ui:Card Padding="16" Margin="0,0,0,12">
+            <ui:Card Padding="18" Margin="0,0,0,12">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Fire24" VerticalAlignment="Center" />
-                        <TextBlock Text="ProxiFyre" Margin="10,0,0,0" FontSize="16" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Fire24" FontSize="20" VerticalAlignment="Center" />
+                            <TextBlock Text="ProxiFyre" Margin="10,0,0,0" FontSize="16" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="PfVersionText" Margin="8,0,0,0" FontSize="12" Opacity="0.55"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ui:Button x:Name="PfLogsBtn" Grid.Column="1"
+                                   Appearance="Transparent" Padding="8,4" FontSize="12"
+                                   Click="PfLogs_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="DocumentText24" FontSize="14" />
+                                <TextBlock x:Name="PfLogsText" Margin="6,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ui:Button>
+                    </Grid>
 
-                    <StackPanel Margin="0,12,0,0">
+                    <StackPanel Margin="0,14,0,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="PfEngineDot" Width="11" Height="11" Fill="#FF8B949E" VerticalAlignment="Center" />
                             <TextBlock x:Name="PfEngineText" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" />
@@ -32,49 +48,38 @@
                             <TextBlock x:Name="PfProxyText" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" Opacity="0.8" />
                         </StackPanel>
                         <TextBlock x:Name="PfAppsText" Margin="0,8,0,0" FontSize="12" Opacity="0.65" />
-                        <Border x:Name="PfDriverWarning" Margin="0,10,0,0" Padding="10,6"
-                                CornerRadius="6" Background="#22F0883E" Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Warning24" VerticalAlignment="Center"
-                                               Foreground="#F0883E" />
-                                <TextBlock x:Name="PfDriverWarningText" Margin="8,0,0,0"
-                                           VerticalAlignment="Center" FontSize="12"
-                                           TextWrapping="Wrap" />
-                                <ui:Button x:Name="PfDriverFixBtn" Margin="10,0,0,0" Padding="10,3"
-                                           Appearance="Secondary" FontSize="11.5"
-                                           VerticalAlignment="Center" Click="PfDriverFix_Click" />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="PfEngineWarning" Margin="0,6,0,0" Padding="10,6"
-                                CornerRadius="6" Background="#22F0883E" Visibility="Collapsed">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:SymbolIcon Symbol="Warning24" VerticalAlignment="Center"
-                                               Foreground="#F0883E" />
-                                <TextBlock x:Name="PfEngineWarningText" Margin="8,0,0,0"
-                                           VerticalAlignment="Center" FontSize="12"
-                                           TextWrapping="Wrap" />
-                                <ui:Button x:Name="PfEngineFixBtn" Margin="10,0,0,0" Padding="10,3"
-                                           Appearance="Secondary" FontSize="11.5"
-                                           VerticalAlignment="Center" Click="PfEngineFix_Click" />
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
 
-                    <ui:Button x:Name="PfToggleBtn" Margin="0,12,0,0" Appearance="Secondary"
-                               HorizontalAlignment="Left" Padding="16,6" Click="PfToggle_Click" />
+                    <ui:InfoBar x:Name="PfDriverWarning" Margin="0,12,0,0" Severity="Warning"
+                                IsClosable="False" IsOpen="False" />
+                    <ui:InfoBar x:Name="PfEngineWarning" Margin="0,8,0,0" Severity="Warning"
+                                IsClosable="False" IsOpen="False" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <ui:Button x:Name="PfDriverFixBtn" Padding="12,5" Appearance="Secondary" FontSize="12"
+                                   Visibility="Collapsed" Click="PfDriverFix_Click" />
+                        <ui:Button x:Name="PfEngineFixBtn" Margin="8,0,0,0" Padding="12,5" Appearance="Secondary"
+                                   FontSize="12" Visibility="Collapsed" Click="PfEngineFix_Click" />
+                        <ui:Button x:Name="PfToggleBtn" Appearance="Secondary"
+                                   HorizontalAlignment="Left" Padding="16,6" Click="PfToggle_Click" />
+                    </StackPanel>
                 </StackPanel>
             </ui:Card>
 
             <!-- Zapret -->
-            <ui:Card Padding="16">
+            <ui:Card Padding="18">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Shield24" VerticalAlignment="Center" />
-                        <TextBlock Text="Zapret (DPI)" Margin="10,0,0,0" FontSize="16" FontWeight="SemiBold"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Shield24" FontSize="20" VerticalAlignment="Center" />
+                            <TextBlock Text="Zapret (DPI)" Margin="10,0,0,0" FontSize="16" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock x:Name="ZpVersionText" Margin="8,0,0,0" FontSize="12" Opacity="0.55"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                         <Ellipse x:Name="ZpEngineDot" Width="11" Height="11" Fill="#FF8B949E" VerticalAlignment="Center" />
                         <TextBlock x:Name="ZpEngineText" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="13" />
                     </StackPanel>
@@ -88,17 +93,16 @@
                         <ComboBox x:Name="ZpStrategyBox" Grid.Column="1" Margin="10,0,0,0"
                                   SelectionChanged="ZpStrategyBox_SelectionChanged" />
                     </Grid>
-                    <StackPanel x:Name="ZpNotInstalledRow" Orientation="Horizontal" Margin="0,10,0,0"
-                                Visibility="Collapsed">
-                        <TextBlock x:Name="ZpNotInstalledText" FontSize="12" Opacity="0.65"
-                                   TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="380" />
-                        <ui:Button x:Name="ZpFixBtn" Margin="10,0,0,0" Padding="10,3"
-                                   Appearance="Secondary" FontSize="11.5"
-                                   VerticalAlignment="Center" Click="ZpFix_Click" />
-                    </StackPanel>
 
-                    <ui:Button x:Name="ZpToggleBtn" Margin="0,12,0,0" Appearance="Secondary"
-                               HorizontalAlignment="Left" Padding="16,6" Click="ZpToggle_Click" />
+                    <ui:InfoBar x:Name="ZpNotInstalledBar" Margin="0,10,0,0" Severity="Warning"
+                                IsClosable="False" IsOpen="False" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <ui:Button x:Name="ZpFixBtn" Padding="12,5" Appearance="Secondary" FontSize="12"
+                                   Visibility="Collapsed" Click="ZpFix_Click" />
+                        <ui:Button x:Name="ZpToggleBtn" Appearance="Secondary"
+                                   HorizontalAlignment="Left" Padding="16,6" Click="ZpToggle_Click" />
+                    </StackPanel>
                 </StackPanel>
             </ui:Card>
         </StackPanel>

@@ -1,5 +1,7 @@
-using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
 using ProxiGUI.Localization;
 using ProxiGUI.Models;
 using ProxiGUI.Services;
@@ -11,11 +13,17 @@ namespace ProxiGUI.Views;
 /// <summary>Вкладка «Приложения»: список правил проксирования и кнопки добавления.</summary>
 public partial class MainView : UserControl
 {
+    private readonly ICollectionView _view;
+
     public MainView()
     {
         InitializeComponent();
 
-        EntriesList.ItemsSource = GuiState.Instance.Entries;
+        // Фильтр поиска живёт в представлении и не трогает саму коллекцию правил.
+        _view = CollectionViewSource.GetDefaultView(GuiState.Instance.Entries);
+        _view.Filter = FilterEntry;
+        EntriesList.ItemsSource = _view;
+
         GuiState.Instance.Entries.CollectionChanged += (_, _) => UpdateEmptyState();
         Loc.Changed += ApplyLocalization;
 
@@ -26,10 +34,34 @@ public partial class MainView : UserControl
         };
     }
 
+    private bool FilterEntry(object item)
+    {
+        if (item is not AppEntry entry) return false;
+        var query = SearchBox?.Text?.Trim();
+        if (string.IsNullOrEmpty(query)) return true;
+        return entry.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || (entry.Match?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
+    }
+
+    private void Search_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        _view.Refresh();
+        UpdateEmptyState();
+    }
+
     private void UpdateEmptyState()
-        => EmptyText.Visibility = GuiState.Instance.Entries.Count == 0
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+    {
+        if (GuiState.Instance.Entries.Count == 0)
+        {
+            EmptyText.Text = Loc.T("EmptyList");
+            EmptyText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        var shown = _view.Cast<AppEntry>().Count();
+        EmptyText.Text = Loc.T("AppsNoMatch");
+        EmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     // ---------------- Добавление ----------------
 
@@ -70,6 +102,18 @@ public partial class MainView : UserControl
         GuiState.Instance.AddEntry(AppEntry.FromFolder(dialog.SelectedPath));
     }
 
+    // ---------------- Массовые действия ----------------
+
+    private void EnableAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var entry in GuiState.Instance.Entries) entry.Enabled = true;
+    }
+
+    private void DisableAll_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var entry in GuiState.Instance.Entries) entry.Enabled = false;
+    }
+
     // ---------------- Карточки ----------------
 
     private void ModeBadge_Click(object sender, RoutedEventArgs e)
@@ -92,6 +136,9 @@ public partial class MainView : UserControl
         AddRunningText.Text = Loc.T("AddRunning");
         AddExeText.Text = Loc.T("AddExe");
         AddFolderText.Text = Loc.T("AddFolder");
+        EnableAllText.Text = Loc.T("AppsEnableAll");
+        DisableAllText.Text = Loc.T("AppsDisableAll");
+        SearchBox.PlaceholderText = Loc.T("AppsSearchPlaceholder");
         EmptyText.Text = Loc.T("EmptyList");
         foreach (var entry in GuiState.Instance.Entries)
             entry.RefreshLocalized();

@@ -84,15 +84,20 @@ public partial class OverviewView : UserControl
             GuiState.Instance.Entries.Count(en => en.Enabled), GuiState.Instance.Entries.Count);
 
         // Драйвер перехвата: без него ProxiFyre бесполезен — показываем предупреждение.
-        PfDriverWarning.Visibility = DriverService.Instance.IsInstalled
-            ? Visibility.Collapsed
-            : Visibility.Visible;
+        var driverMissing = !DriverService.Instance.IsInstalled;
+        PfDriverWarning.IsOpen = driverMissing;
+        PfDriverFixBtn.Visibility = driverMissing ? Visibility.Visible : Visibility.Collapsed;
 
         // Ядро ProxiFyre не скачано (чистый старт) — предлагаем скачать.
         var engineExists = File.Exists(
             Path.Combine(GuiState.Instance.Config.CoreDirectory, "ProxiFyre.exe"));
-        PfEngineWarning.Visibility = engineExists ? Visibility.Collapsed : Visibility.Visible;
+        PfEngineWarning.IsOpen = !engineExists;
+        PfEngineFixBtn.Visibility = engineExists ? Visibility.Collapsed : Visibility.Visible;
         PfToggleBtn.IsEnabled = engineExists;
+
+        // Версии движков (если известны из проверки обновлений).
+        PfVersionText.Text = VersionLabel(SettingsService.Current.ProxiFyreVersion);
+        ZpVersionText.Text = VersionLabel(SettingsService.Current.ZapretVersion);
 
         // Zapret
         var zp = ZapretService.Instance;
@@ -102,7 +107,8 @@ public partial class OverviewView : UserControl
 
         var installed = zp.IsInstalled;
         ZpStrategyRow.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
-        ZpNotInstalledRow.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+        ZpNotInstalledBar.IsOpen = !installed;
+        ZpFixBtn.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
         ZpToggleBtn.IsEnabled = installed;
 
         // Общая кнопка
@@ -113,6 +119,10 @@ public partial class OverviewView : UserControl
     private static SolidColorBrush Brush(bool on) => new(on
         ? Color.FromRgb(0x3F, 0xB9, 0x50)
         : Color.FromRgb(0x8B, 0x94, 0x9E));
+
+    /// <summary>«v1.2.3» из тега релиза; пусто, если версия неизвестна.</summary>
+    private static string VersionLabel(string version)
+        => string.IsNullOrWhiteSpace(version) ? "" : (version.StartsWith('v') ? version : "v" + version);
 
     private void RefreshStrategyCombo()
     {
@@ -173,6 +183,20 @@ public partial class OverviewView : UserControl
 
     private void PfEngineFix_Click(object sender, RoutedEventArgs e)
         => (Window.GetWindow(this) as MainWindow)?.NavigateTo("pf-settings");
+
+    private void PfLogs_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dir = Path.Combine(GuiState.Instance.Config.CoreDirectory, "logs");
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dir)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch { }
+    }
 
     private void ZpFix_Click(object sender, RoutedEventArgs e)
         => (Window.GetWindow(this) as MainWindow)?.NavigateTo("zp-strategies");
@@ -283,12 +307,13 @@ public partial class OverviewView : UserControl
     private void ApplyLocalization()
     {
         ZpStrategyLabel.Text = Loc.T("OvStrategyLabel");
-        ZpNotInstalledText.Text = Loc.T("ZpNotInstalled") + ". " + Loc.T("ZpNotInstalledDesc");
+        ZpNotInstalledBar.Message = Loc.T("ZpNotInstalled") + ". " + Loc.T("ZpNotInstalledDesc");
         ZpFixBtn.Content = Loc.T("OvDrvFix");
-        PfDriverWarningText.Text = Loc.T("OvDrvWarning");
+        PfDriverWarning.Message = Loc.T("OvDrvWarning");
         PfDriverFixBtn.Content = Loc.T("OvDrvFix");
-        PfEngineWarningText.Text = Loc.T("OvEngineMissing");
+        PfEngineWarning.Message = Loc.T("OvEngineMissing");
         PfEngineFixBtn.Content = Loc.T("OvDrvFix");
+        PfLogsText.Text = Loc.T("OvOpenLogs");
         UpdateUi();
     }
 }
