@@ -260,6 +260,12 @@ public sealed class ZapretService
                     p.WaitForExit(5000);
                 }
                 p.Dispose();
+
+                // Драйвер WinDivert остаётся загруженным после смерти winws2 и
+                // держит файлы (программу нельзя удалить). Выгружаем его —
+                // как делает service.bat из zapret. При следующем старте
+                // winws2 зарегистрирует драйвер заново.
+                UnloadWinDivert(deleteService: false);
             }
             catch { }
         }
@@ -274,6 +280,38 @@ public sealed class ZapretService
         KillStrayWinws2();
         if (!string.IsNullOrEmpty(ZapretDirectory))
             ProxifierService.KillByPath(Path.Combine(ZapretDirectory, "bin", "winws2.exe"));
+        // При выходе удаляем и саму службу драйвера, чтобы система осталась чистой.
+        UnloadWinDivert(deleteService: true);
+    }
+
+    /// <summary>
+    /// Выгрузить драйвер WinDivert (его winws2 регистрирует заново при каждом старте).
+    /// deleteService: true — удалить и запись о службе (при закрытии приложения).
+    /// </summary>
+    private static void UnloadWinDivert(bool deleteService)
+    {
+        foreach (var name in new[] { "WinDivert", "WinDivert14" })
+        {
+            RunSc($"stop {name}");
+            if (deleteService)
+                RunSc($"delete {name}");
+        }
+    }
+
+    private static void RunSc(string arguments)
+    {
+        try
+        {
+            using var sc = Process.Start(new ProcessStartInfo("sc.exe", arguments)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            sc?.WaitForExit(5000);
+        }
+        catch { }
     }
 
     private void AppendOutput(string? line)
